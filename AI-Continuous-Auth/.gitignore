@@ -6,22 +6,29 @@ __pycache__/
 venv/
 .env
 *.egg-info/
+
 dist/
 build/
 node_modules/
+
 .DS_Store
 *.log
-ml_models/*.joblib
-ml_models/*.pkl
-.ml_models/
+
 .vscode/
 .idea/
+
 *.swp
 *.swo
 
 # Database files
 *.db
+*.db-shm
+*.db-wal
 *.sqlite3
+
+# ML model files
+backend/ml_models/*.joblib
+backend/ml_models/*.pkl
 
 # Python cache
 __pycache__/
