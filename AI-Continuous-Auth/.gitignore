@@ -1,0 +1,27 @@
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.env
+*.egg-info/
+dist/
+build/
+node_modules/
+.DS_Store
+*.log
+ml_models/*.joblib
+ml_models/*.pkl
+.ml_models/
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Database files
+*.db
+*.sqlite3
+
+# Python cache
+__pycache__/
