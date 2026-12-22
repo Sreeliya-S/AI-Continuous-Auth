@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { CheckCircle2, Download, Puzzle, X } from 'lucide-react';
 
 // Set VITE_EXTENSION_STORE_URL once the extension is published on the Chrome Web Store.
@@ -35,12 +36,18 @@ function ExtensionButton() {
         <span className="hidden sm:inline">Add extension</span>
       </button>
 
-      {open && (
+      {/* Rendered on <body>: the header's backdrop blur would otherwise trap this fixed overlay. */}
+      {open && createPortal(
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto"
           onClick={() => setOpen(false)}
+          role="dialog"
+          aria-modal="true"
         >
-          <div className="glass rounded-2xl p-6 w-full max-w-md animate-pop-in" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="relative bg-dark-800 border border-dark-600 shadow-2xl rounded-2xl p-6 w-full max-w-md my-auto animate-pop-in"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-primary-500/15 flex items-center justify-center">
@@ -99,7 +106,8 @@ function ExtensionButton() {
               </p>
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );
