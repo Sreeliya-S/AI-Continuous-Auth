@@ -12,6 +12,7 @@ import {
   Filler,
 } from 'chart.js';
 import { Line, Bar } from 'react-chartjs-2';
+import { chartPalette, useTheme } from '../context/ThemeContext';
 
 ChartJS.register(
   CategoryScale,
@@ -36,6 +37,7 @@ interface BehaviorChartProps {
 
 function BehaviorChart({ data, label, color, type, labels, fill = false }: BehaviorChartProps) {
   const chartLabels = labels || data.map((_, i) => `${i + 1}`);
+  const palette = chartPalette(useTheme().theme);
 
   const lineData = {
     labels: chartLabels,
@@ -80,10 +82,10 @@ function BehaviorChart({ data, label, color, type, labels, fill = false }: Behav
         display: false,
       },
       tooltip: {
-        backgroundColor: 'rgba(15, 23, 42, 0.9)',
-        titleColor: '#e2e8f0',
-        bodyColor: '#94a3b8',
-        borderColor: 'rgba(148, 163, 184, 0.1)',
+        backgroundColor: palette.tooltipBg,
+        titleColor: palette.tooltipTitle,
+        bodyColor: palette.tooltipBody,
+        borderColor: palette.tooltipBorder,
         borderWidth: 1,
         cornerRadius: 8,
         padding: 12,
@@ -104,27 +106,27 @@ function BehaviorChart({ data, label, color, type, labels, fill = false }: Behav
     scales: {
       x: {
         grid: {
-          color: 'rgba(51, 65, 85, 0.3)',
+          color: palette.grid,
         },
         ticks: {
-          color: '#64748b',
+          color: palette.tick,
           font: { size: 11 },
           maxTicksLimit: 10,
         },
         border: {
-          color: 'rgba(51, 65, 85, 0.3)',
+          color: palette.grid,
         },
       },
       y: {
         grid: {
-          color: 'rgba(51, 65, 85, 0.3)',
+          color: palette.grid,
         },
         ticks: {
-          color: '#64748b',
+          color: palette.tick,
           font: { size: 11 },
         },
         border: {
-          color: 'rgba(51, 65, 85, 0.3)',
+          color: palette.grid,
         },
         beginAtZero: true,
       },

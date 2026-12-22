@@ -27,6 +27,7 @@ export const authService = {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     localStorage.removeItem('sessionVerified');
+    localStorage.removeItem('sessionVerifiedAt');
     window.location.href = '/login';
   },
 

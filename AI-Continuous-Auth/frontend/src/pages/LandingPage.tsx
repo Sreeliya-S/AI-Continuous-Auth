@@ -1,6 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Shield, Activity, Brain, AlertTriangle, ArrowRight, Lock } from 'lucide-react';
+import ThemeToggle from '../components/ThemeToggle';
+import ExtensionButton from '../components/ExtensionButton';
 
 function LandingPage() {
   const features = [
@@ -49,6 +51,8 @@ function LandingPage() {
             <span className="text-xl font-bold text-gradient">BioAuth AI</span>
           </div>
           <div className="flex items-center space-x-4">
+            <ExtensionButton />
+            <ThemeToggle />
             <Link
               to="/login"
               className="px-4 py-2 text-dark-300 hover:text-white transition-colors text-sm font-medium"

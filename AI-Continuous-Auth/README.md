@@ -137,6 +137,47 @@ npm install
 npm start
 ```
 
+#### Desktop mode: system-wide continuous authentication
+
+Run the Electron desktop app to monitor behaviour in **every app** (Chrome, editors, chat apps…), not only inside the web page:
+
+```bash
+cd frontend
+npm run dev:desktop
+```
+
+- Typing rhythm, mouse movement, clicks and scrolling are captured system-wide with [`uiohook-napi`](https://github.com/SnosMe/uiohook-napi) (macOS, Windows, Linux). Only timings and key categories (character / backspace) are used, never which key was pressed.
+- Every 5 seconds the app checks whichever signals had recent activity: typing speed against the enrolled WPM baseline, and mouse speed, click duration and scroll speed against baselines learned during enrollment. Any signal out of range counts as a warning. Tolerances live in `backend/app/ml/modality_checker.py`.
+- When behaviour deviates while you're in another app, a warning card slides in at the top-right of the screen, over any app. After 3 warnings the app comes to the front (over fullscreen apps too) and requires identity verification.
+- On macOS the menu bar shows the live trust score.
+- **macOS permission:** the first launch asks for Accessibility access. Enable it in *System Settings → Privacy & Security → Accessibility* for the app that launched Electron (your terminal or VS Code, or "Electron"). Monitoring starts automatically once it's granted. If keyboard events still don't arrive, also enable *Input Monitoring* and restart the app.
+- After a successful identity verification, monitoring pauses for 60 seconds and then resumes.
+- **Enrollment** has five 40-second exercises: copying a passage, typing freely in your own words, filling in a form, clicking targets of different sizes and distances, and scrolling an article. A review screen then scores each signal and lets you retake weak steps before training. Limits are learned per user from how much their own samples vary.
+- **Calibration:** for the first 3 minutes after enrollment the dashboard only collects real-world samples, with no warnings. These samples are then added to the profile (or press *Skip*). Logic is in `backend/app/ml/profile_learning.py`.
+- **Adaptive profile:** after each normal check, the baselines move slightly towards your current behaviour (at most ±25% from the enrolled values). Anomalous windows are never learned.
+- If ports 8000/3000 are taken, run the backend on another port and point the frontend at it: `API_URL=http://localhost:8001 npx vite --port 3001`, then `ELECTRON_START_URL=http://localhost:3001 npx electron .`
+
+#### Browser extension: monitoring in every tab
+
+A website can only see input in its own tab, so BioAuth ships a browser extension (`browser-extension/`, Chrome / Edge / Brave) that monitors every tab:
+
+1. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose the `browser-extension` folder (or download the zip from the **Add extension** button in the app header).
+2. Open BioAuth (localhost works automatically). For a deployed site, click the extension icon once and choose **Use this site as my BioAuth app**.
+3. Sign in and keep the dashboard tab open. Typing, mouse, click and scroll timings from every tab are checked against your profile, and warning cards appear on whichever site you're using. After 3 warnings, the BioAuth tab comes to the front for identity verification. The toolbar badge shows the live trust score.
+
+Only timings are sent, never key contents. The extension cannot see apps outside the browser; use the desktop app for that. `npm run build` packages the extension as `frontend/public/bioauth-extension.zip` for the download button. Set `VITE_EXTENSION_STORE_URL` to point the button at a Chrome Web Store listing instead.
+
+### Deploying (Vercel + Render)
+
+The React frontend deploys to **Vercel**. The FastAPI backend (scikit-learn, PostgreSQL) deploys to **Render** using `render.yaml` at the repository root.
+
+1. **Backend:** in Render, choose *New → Blueprint* and select this repository. It creates `bioauth-api` and a PostgreSQL database. Note the API URL, e.g. `https://bioauth-api.onrender.com`.
+2. **Frontend:** in Vercel, choose *Add New → Project*, import the repository, set **Root Directory** to `AI-Continuous-Auth/frontend`, and add the environment variable `VITE_API_URL=https://bioauth-api.onrender.com`. Then deploy. `frontend/vercel.json` handles page refreshes and deep links.
+3. **Connect them:** in Render, set `CORS_ORIGINS` to `["https://<your-app>.vercel.app"]` and redeploy the backend. Vercel preview URLs are already allowed by `CORS_ORIGIN_REGEX`.
+4. **Extension:** on the deployed site, click the extension icon and choose **Use this site as my BioAuth app**.
+
+Notes: Render's free tier sleeps after inactivity, so the first request can take about a minute. Run `npm run build:extension` after changing `browser-extension/`, then commit `frontend/public/bioauth-extension.zip`.
+
 ### Running Tests
 ```bash
 cd backend
@@ -170,6 +211,10 @@ pytest app/tests/ -v
 | GET | `/api/behavior/profile` | Get behavior profile |
 | GET | `/api/behavior/logs` | Get behavior logs |
 | GET | `/api/behavior/analytics` | Get analytics |
+| POST | `/api/behavior/check-modalities` | Check key hold, mouse, click and scroll against the user's baselines |
+| GET | `/api/behavior/status` | Profile, calibration and adaptation status |
+| POST | `/api/behavior/calibrate` | Merge real-world calibration samples into the profile |
+| POST | `/api/behavior/adapt` | Nudge baselines towards a normal window |
 
 ### Dashboard
 | Method | Endpoint | Description |

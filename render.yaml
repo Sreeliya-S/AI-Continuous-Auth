@@ -1,0 +1,31 @@
+# Render Blueprint for the BioAuth FastAPI backend + PostgreSQL.
+# Render dashboard -> New -> Blueprint -> pick this repository.
+services:
+  - type: web
+    name: bioauth-api
+    runtime: python
+    rootDir: AI-Continuous-Auth/backend
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /docs
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: bioauth-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      # Your Vercel site, as a JSON list. Set after the first Vercel deploy.
+      - key: CORS_ORIGINS
+        value: '["http://localhost:3000"]'
+      # Also allow Vercel preview deployments of this project.
+      - key: CORS_ORIGIN_REGEX
+        value: 'https://.*\.vercel\.app'
+
+databases:
+  - name: bioauth-db
+    plan: free
+    databaseName: biometric_auth

@@ -55,18 +55,20 @@ module.exports = {
           800: '#166534',
           900: '#14532d',
         },
+        // Neutral palette driven by CSS variables so the whole UI flips between
+        // dark and light themes (see index.css).
         dark: {
-          50: '#f8fafc',
-          100: '#f1f5f9',
-          200: '#e2e8f0',
-          300: '#cbd5e1',
-          400: '#94a3b8',
-          500: '#64748b',
-          600: '#475569',
-          700: '#334155',
-          800: '#1e293b',
-          900: '#0f172a',
-          950: '#020617',
+          50: 'rgb(var(--c-50) / <alpha-value>)',
+          100: 'rgb(var(--c-100) / <alpha-value>)',
+          200: 'rgb(var(--c-200) / <alpha-value>)',
+          300: 'rgb(var(--c-300) / <alpha-value>)',
+          400: 'rgb(var(--c-400) / <alpha-value>)',
+          500: 'rgb(var(--c-500) / <alpha-value>)',
+          600: 'rgb(var(--c-600) / <alpha-value>)',
+          700: 'rgb(var(--c-700) / <alpha-value>)',
+          800: 'rgb(var(--c-800) / <alpha-value>)',
+          900: 'rgb(var(--c-900) / <alpha-value>)',
+          950: 'rgb(var(--c-950) / <alpha-value>)',
         },
       },
       animation: {
@@ -74,6 +76,7 @@ module.exports = {
         'slide-in': 'slideIn 0.3s ease-out',
         'fade-in': 'fadeIn 0.5s ease-out',
         'spin-slow': 'spin 3s linear infinite',
+        'pop-in': 'popIn 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2)',
       },
       keyframes: {
         slideIn: {
@@ -83,6 +86,10 @@ module.exports = {
         fadeIn: {
           '0%': { opacity: '0' },
           '100%': { opacity: '1' },
+        },
+        popIn: {
+          '0%': { transform: 'scale(0.6)', opacity: '0' },
+          '100%': { transform: 'scale(1)', opacity: '1' },
         },
       },
       backdropBlur: {

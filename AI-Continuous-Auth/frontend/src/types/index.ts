@@ -140,3 +140,17 @@ export interface SecurityIncident {
   severity: string;
   created_at: string;
 }
+
+export interface ModalityCheck {
+  modality: 'hold_time' | 'mouse_speed' | 'click_duration' | 'scroll_speed';
+  label: string;
+  unit: string;
+  baseline: number;
+  current: number;
+  ratio: number;
+  tolerance: number;
+  deviation_percent: number;
+  within_threshold: boolean;
+  risk_level: string;
+  message: string;
+}

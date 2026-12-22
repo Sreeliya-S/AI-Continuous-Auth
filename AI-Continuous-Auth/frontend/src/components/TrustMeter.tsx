@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { chartPalette, useTheme } from '../context/ThemeContext';
 
 interface TrustMeterProps {
   score: number;
@@ -8,6 +9,7 @@ interface TrustMeterProps {
 function TrustMeter({ score, size = 200 }: TrustMeterProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [animatedScore, setAnimatedScore] = useState(0);
+  const palette = chartPalette(useTheme().theme);
 
   useEffect(() => {
     let start = 0;
@@ -46,7 +48,7 @@ function TrustMeter({ score, size = 200 }: TrustMeterProps) {
     // Background arc
     ctx.beginPath();
     ctx.arc(centerX, centerY, radius, 0.75 * Math.PI, 2.25 * Math.PI);
-    ctx.strokeStyle = 'rgba(51, 65, 85, 0.5)';
+    ctx.strokeStyle = palette.track;
     ctx.lineWidth = lineWidth;
     ctx.lineCap = 'round';
     ctx.stroke();
@@ -89,13 +91,13 @@ function TrustMeter({ score, size = 200 }: TrustMeterProps) {
     ctx.globalAlpha = 1;
 
     // Center text
-    ctx.fillStyle = '#e2e8f0';
+    ctx.fillStyle = palette.text;
     ctx.font = `bold ${size / 5}px Inter, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(`${Math.round(animatedScore)}%`, centerX, centerY - 10);
 
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = palette.muted;
     ctx.font = `${size / 16}px Inter, sans-serif`;
     let label = 'LOW TRUST';
     let labelColor = '#ef4444';
@@ -114,7 +116,7 @@ function TrustMeter({ score, size = 200 }: TrustMeterProps) {
     }
     ctx.fillStyle = labelColor;
     ctx.fillText(label, centerX, centerY + 20);
-  }, [animatedScore, size]);
+  }, [animatedScore, size, palette.track, palette.text, palette.muted]);
 
   return (
     <div className="flex flex-col items-center">

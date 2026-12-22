@@ -13,7 +13,8 @@ export default defineConfig({
     port: 3000,
     proxy: {
       '/api': {
-        target: 'http://localhost:8000',
+        // Override with API_URL=http://localhost:8001 if port 8000 is taken.
+        target: process.env.API_URL || 'http://localhost:8000',
         changeOrigin: true,
       },
     },

@@ -1,6 +1,8 @@
 import React, { ReactNode } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Shield, LogOut, LayoutDashboard, Users, Fingerprint } from 'lucide-react';
+import ThemeToggle from './ThemeToggle';
+import ExtensionButton from './ExtensionButton';
 
 interface LayoutProps {
   children: ReactNode;
@@ -15,6 +17,8 @@ function Layout({ children }: LayoutProps) {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     localStorage.removeItem('sessionVerified');
+    localStorage.removeItem('sessionVerifiedAt');
+    window.electronAPI?.sendTrustStatus({ score: 0, risk: 'LOW', warnings: 0, monitoring: false });
     navigate('/login');
   };
 
@@ -71,6 +75,8 @@ function Layout({ children }: LayoutProps) {
             </div>
 
             <div className="flex items-center space-x-4">
+              <ExtensionButton />
+              <ThemeToggle />
               <div className="hidden sm:flex items-center space-x-3">
                 <div className="w-8 h-8 rounded-full bg-primary-500/20 flex items-center justify-center">
                   <span className="text-sm font-medium text-primary-400">

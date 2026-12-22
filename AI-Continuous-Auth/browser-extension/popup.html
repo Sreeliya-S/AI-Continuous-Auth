@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8" />
+<style>
+  :root { color-scheme: light dark; --bg: #0f172a; --card: #1e293b; --fg: #f1f5f9; --muted: #94a3b8; --border: rgba(148,163,184,.18); --accent: #3b82f6; }
+  @media (prefers-color-scheme: light) { :root { --bg: #f8fafc; --card: #ffffff; --fg: #0f172a; --muted: #475569; --border: rgba(15,23,42,.1); } }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { width: 320px; background: var(--bg); color: var(--fg); font: 13px/1.45 -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif; padding: 14px; }
+  header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  header img { width: 28px; height: 28px; }
+  h1 { font-size: 15px; font-weight: 650; }
+  .sub { color: var(--muted); font-size: 12px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+  .status { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #64748b; flex: none; }
+  .dot.on { background: #22c55e; box-shadow: 0 0 0 3px rgba(34,197,94,.2); }
+  .dot.warn { background: #f59e0b; box-shadow: 0 0 0 3px rgba(245,158,11,.2); }
+  .dot.bad { background: #ef4444; box-shadow: 0 0 0 3px rgba(239,68,68,.2); }
+  .stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .stat b { display: block; font-size: 17px; }
+  .stat span { color: var(--muted); font-size: 11px; }
+  button { width: 100%; font: inherit; font-weight: 600; border: 0; border-radius: 8px; padding: 8px 10px; cursor: pointer; background: var(--accent); color: #fff; margin-top: 10px; }
+  button.ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .url { word-break: break-all; color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .note { color: var(--muted); font-size: 11.5px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+  <header>
+    <img src="icons/48.png" alt="" />
+    <div>
+      <h1>BioAuth AI</h1>
+      <div class="sub">Continuous authentication in every tab</div>
+    </div>
+  </header>
+
+  <div class="card">
+    <div class="status"><span class="dot" id="dot"></span><span id="status">Checking…</span></div>
+    <div class="url" id="appUrl"></div>
+    <div class="stats" id="stats" hidden>
+      <div class="stat"><b id="score">–</b><span>Trust</span></div>
+      <div class="stat"><b id="risk">–</b><span>Risk</span></div>
+      <div class="stat"><b id="warnings">–</b><span>Warnings</span></div>
+    </div>
+    <button id="open">Open dashboard</button>
+  </div>
+
+  <div class="card" id="siteCard" hidden>
+    <div class="status" id="siteTitle"></div>
+    <div class="url" id="siteUrl"></div>
+    <button id="siteBtn"></button>
+  </div>
+
+  <p class="note">Only timings are used — key hold and flight times, pointer speed, click duration and scroll speed. What you type is never read or sent.</p>
+
+  <script src="popup.js"></script>
+</body>
+</html>

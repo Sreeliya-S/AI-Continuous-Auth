@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     MAX_WARNINGS: int = 2
     MAX_VERIFICATION_ATTEMPTS: int = 3
 
+    # Extra allowed origins as a regex, e.g. r"https://bioauth.*\.vercel\.app" for Vercel previews.
+    CORS_ORIGIN_REGEX: Optional[str] = None
+
     CORS_ORIGINS: List[str] = [
         "http://localhost:3000",
         "http://localhost:5173",
@@ -34,3 +37,7 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+
+# Hosts like Render and Heroku hand out "postgres://" URLs; SQLAlchemy 2 needs "postgresql://".
+if settings.DATABASE_URL.startswith("postgres://"):
+    settings.DATABASE_URL = "postgresql://" + settings.DATABASE_URL[len("postgres://"):]

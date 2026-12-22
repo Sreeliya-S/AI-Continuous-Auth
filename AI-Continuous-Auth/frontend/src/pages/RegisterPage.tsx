@@ -6,6 +6,24 @@ import toast from 'react-hot-toast';
 import { Shield, Mail, Lock, User, Eye, EyeOff, Loader2, ChevronRight, ChevronLeft, CheckCircle2 } from 'lucide-react';
 import { SecurityQuestion } from '../types';
 
+const STEP_LABELS = ['Account', 'Security', 'Behaviour'];
+
+function passwordStrength(pw: string): { score: number; label: string; color: string } {
+  let score = 0;
+  if (pw.length >= 6) score++;
+  if (pw.length >= 10) score++;
+  if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) score++;
+  if (/\d/.test(pw) && /[^A-Za-z0-9]/.test(pw)) score++;
+  const levels = [
+    { label: 'Too short', color: 'bg-danger-500' },
+    { label: 'Weak', color: 'bg-danger-500' },
+    { label: 'Fair', color: 'bg-warning-500' },
+    { label: 'Good', color: 'bg-primary-500' },
+    { label: 'Strong', color: 'bg-success-500' },
+  ];
+  return { score, ...levels[score] };
+}
+
 function RegisterPage() {
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
@@ -112,22 +130,27 @@ function RegisterPage() {
           <p className="text-dark-300">Set up your secure account</p>
         </div>
 
-        <div className="flex items-center justify-center space-x-2 mb-8">
+        <div className="flex items-start justify-center mb-8">
           {[1, 2, 3].map((s) => (
             <React.Fragment key={s}>
-              <div
-                className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium transition-all ${
-                  s < step
-                    ? 'bg-success-500 text-white'
-                    : s === step
-                    ? 'bg-primary-500 text-white'
-                    : 'bg-dark-700 text-dark-400'
-                }`}
-              >
-                {s < step ? <CheckCircle2 className="w-4 h-4" /> : s}
+              <div className="flex flex-col items-center gap-2 w-20">
+                <div
+                  className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-semibold transition-all duration-300 ${
+                    s < step
+                      ? 'bg-success-500 text-white'
+                      : s === step
+                      ? 'bg-primary-500 text-white ring-4 ring-primary-500/20'
+                      : 'bg-dark-700 text-dark-400'
+                  }`}
+                >
+                  {s < step ? <CheckCircle2 className="w-4 h-4" /> : s}
+                </div>
+                <span className={`text-xs font-medium ${s === step ? 'text-primary-400' : s < step ? 'text-success-400' : 'text-dark-400'}`}>
+                  {STEP_LABELS[s - 1]}
+                </span>
               </div>
               {s < 3 && (
-                <div className={`w-12 h-0.5 ${s < step ? 'bg-success-500' : 'bg-dark-700'} transition-all`} />
+                <div className={`w-10 h-0.5 mt-[18px] rounded-full ${s < step ? 'bg-success-500' : 'bg-dark-700'} transition-all duration-500`} />
               )}
             </React.Fragment>
           ))}
@@ -193,6 +216,22 @@ function RegisterPage() {
                       {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                     </button>
                   </div>
+                  {password && (() => {
+                    const strength = passwordStrength(password);
+                    return (
+                      <div className="mt-2 flex items-center gap-3">
+                        <div className="flex-1 flex gap-1">
+                          {[0, 1, 2, 3].map((i) => (
+                            <div
+                              key={i}
+                              className={`h-1 flex-1 rounded-full transition-colors duration-300 ${i < strength.score ? strength.color : 'bg-dark-700'}`}
+                            />
+                          ))}
+                        </div>
+                        <span className="text-xs text-dark-400 w-16 text-right">{strength.label}</span>
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 <div>
@@ -206,6 +245,13 @@ function RegisterPage() {
                       className="w-full pl-11 pr-4 py-3 bg-dark-800 border border-dark-600 rounded-lg text-white placeholder-dark-400 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-all"
                       placeholder="Confirm your password"
                     />
+                    {confirmPassword && (
+                      <CheckCircle2
+                        className={`absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 transition-colors ${
+                          confirmPassword === password ? 'text-success-400' : 'text-dark-600'
+                        }`}
+                      />
+                    )}
                   </div>
                 </div>
 
@@ -233,15 +279,24 @@ function RegisterPage() {
           {step === 2 && (
             <>
               <h2 className="text-lg font-semibold text-white mb-1">Security Questions</h2>
-              <p className="text-sm text-dark-300 mb-6">Answer these questions for identity recovery</p>
+              <p className="text-sm text-dark-300 mb-6">
+                If your behaviour ever looks unusual, you'll be asked one of these to prove it's you.
+              </p>
 
               <div className="space-y-4 max-h-[400px] overflow-y-auto pr-2">
                 {selectedQuestions.map((sq, index) => {
                   const question = questions.find((q) => q.id === sq.question_id);
                   return (
                     <div key={index}>
-                      <label className="block text-sm font-medium text-dark-200 mb-1">
-                        Q{index + 1}: {question?.question_text || 'Loading...'}
+                      <label className="flex items-center gap-2 text-sm font-medium text-dark-200 mb-1">
+                        <span
+                          className={`w-5 h-5 rounded-full flex-none flex items-center justify-center text-[11px] font-semibold ${
+                            sq.answer.trim() ? 'bg-success-500/20 text-success-400' : 'bg-dark-700 text-dark-400'
+                          }`}
+                        >
+                          {sq.answer.trim() ? '✓' : index + 1}
+                        </span>
+                        {question?.question_text || 'Loading...'}
                       </label>
                       <input
                         type="text"
@@ -294,7 +349,8 @@ function RegisterPage() {
                 <CheckCircle2 className="w-8 h-8 text-success-400" />
               </div>
               <h2 className="text-xl font-bold text-white mb-2">Account Created!</h2>
-              <p className="text-dark-300 mb-4">Redirecting to behavior enrollment...</p>
+              <p className="text-dark-300 mb-1">Next: a 3–4 minute behaviour enrollment.</p>
+              <p className="text-dark-400 text-sm mb-4">You'll copy a passage, write a few sentences, fill a form, click targets and scroll an article.</p>
               <Loader2 className="w-6 h-6 text-primary-400 animate-spin mx-auto" />
             </div>
           )}

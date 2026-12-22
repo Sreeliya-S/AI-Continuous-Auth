@@ -54,6 +54,7 @@ function VerifyIdentityPage() {
       if (response.verified) {
         setVerified(true);
         localStorage.setItem('sessionVerified', 'true');
+        localStorage.setItem('sessionVerifiedAt', String(Date.now()));
         toast.success('Identity verified successfully!');
         setTimeout(() => {
           navigate('/dashboard');
@@ -69,6 +70,7 @@ function VerifyIdentityPage() {
             localStorage.removeItem('token');
             localStorage.removeItem('user');
             localStorage.removeItem('sessionVerified');
+            localStorage.removeItem('sessionVerifiedAt');
             navigate('/login');
           }, 3000);
         } else {

@@ -2,6 +2,52 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Neutral palette (space-separated RGB so Tailwind opacity modifiers work).
+   Dark is the default; html.light inverts the scale. */
+:root {
+  color-scheme: dark;
+  --c-50: 248 250 252;
+  --c-100: 241 245 249;
+  --c-200: 226 232 240;
+  --c-300: 203 213 225;
+  --c-400: 148 163 184;
+  --c-500: 100 116 139;
+  --c-600: 71 85 105;
+  --c-700: 51 65 85;
+  --c-800: 30 41 59;
+  --c-900: 15 23 42;
+  --c-950: 2 6 23;
+  --fg: 226 232 240;
+  --heading: 255 255 255;
+  --glass: 30 41 59;
+  --glass-alpha: 0.7;
+  --glass-border: 148 163 184;
+  --glass-border-alpha: 0.1;
+  --shadow: none;
+}
+
+html.light {
+  color-scheme: light;
+  --c-50: 15 23 42;
+  --c-100: 30 41 59;
+  --c-200: 51 65 85;
+  --c-300: 71 85 105;
+  --c-400: 100 116 139;
+  --c-500: 148 163 184;
+  --c-600: 203 213 225;
+  --c-700: 226 232 240;
+  --c-800: 255 255 255;
+  --c-900: 241 245 249;
+  --c-950: 226 232 240;
+  --fg: 30 41 59;
+  --heading: 15 23 42;
+  --glass: 255 255 255;
+  --glass-alpha: 0.85;
+  --glass-border: 15 23 42;
+  --glass-border-alpha: 0.08;
+  --shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 4px 16px rgb(15 23 42 / 0.05);
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -9,8 +55,8 @@
 }
 
 body {
-  background-color: #0f172a;
-  color: #e2e8f0;
+  background-color: rgb(var(--c-900));
+  color: rgb(var(--fg));
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -23,18 +69,18 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #1e293b;
+  background: rgb(var(--c-800));
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #475569;
+  background: rgb(var(--c-600));
   border-radius: 4px;
   transition: background 0.2s ease;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #64748b;
+  background: rgb(var(--c-500));
 }
 
 a {
@@ -53,18 +99,52 @@ input, textarea, select {
 }
 
 .glass {
-  background: rgba(30, 41, 59, 0.7);
+  background: rgb(var(--glass) / var(--glass-alpha));
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(148, 163, 184, 0.1);
+  border: 1px solid rgb(var(--glass-border) / var(--glass-border-alpha));
+  box-shadow: var(--shadow);
 }
 
 .glass-light {
-  background: rgba(30, 41, 59, 0.4);
+  background: rgb(var(--glass) / 0.4);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(148, 163, 184, 0.08);
+  border: 1px solid rgb(var(--glass-border) / 0.08);
 }
+
+/* Smooth theme switch without animating every hover/transition on the page. */
+html.theme-transition,
+html.theme-transition *,
+html.theme-transition *::before,
+html.theme-transition *::after {
+  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, fill 0.3s ease !important;
+}
+
+/* ---- Light theme adjustments -------------------------------------------
+   "text-white" is used for headings on dark surfaces; on light surfaces it
+   becomes the heading colour, except on solid coloured buttons/badges. */
+html.light .text-white,
+html.light .hover\:text-white:hover {
+  color: rgb(var(--heading));
+}
+html.light :is(
+  .bg-primary-500, .bg-primary-600, .bg-success-500, .bg-success-600,
+  .bg-warning-500, .bg-warning-600, .bg-danger-500, .bg-danger-600,
+  .bg-gradient-to-r, .bg-gradient-to-br
+).text-white {
+  color: #fff;
+}
+
+/* Pastel 300/400 accents are tuned for dark backgrounds; deepen them. */
+html.light .text-primary-300, html.light .hover\:text-primary-300:hover { color: #1d4ed8; }
+html.light .text-primary-400 { color: #2563eb; }
+html.light .text-success-400 { color: #16a34a; }
+html.light .text-warning-400 { color: #b45309; }
+html.light .text-danger-400, html.light .hover\:text-danger-400:hover { color: #dc2626; }
+html.light .text-orange-400 { color: #c2410c; }
+html.light .text-cyan-400 { color: #0891b2; }
+html.light .text-purple-400 { color: #7c3aed; }
 
 @layer utilities {
   .text-gradient {

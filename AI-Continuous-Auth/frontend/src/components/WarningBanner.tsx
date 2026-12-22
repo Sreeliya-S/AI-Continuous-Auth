@@ -24,19 +24,20 @@ function WarningBanner({ warningCount, maxWarnings }: WarningBannerProps) {
   }
 
   const isSecondWarning = warningCount >= 2;
-  const bgColor = isSecondWarning ? 'from-danger-600/20 to-danger-800/20' : 'from-warning-600/20 to-warning-800/20';
+  const accent = isSecondWarning ? 'bg-danger-500' : 'bg-warning-500';
   const borderColor = isSecondWarning ? 'border-danger-500/30' : 'border-warning-500/30';
   const textColor = isSecondWarning ? 'text-danger-400' : 'text-warning-400';
-  const iconColor = isSecondWarning ? 'text-danger-400' : 'text-warning-400';
+  const iconBg = isSecondWarning ? 'bg-danger-500/15' : 'bg-warning-500/15';
 
   return (
-    <div
-      className={`animate-slide-in rounded-lg border ${borderColor} bg-gradient-to-r ${bgColor} p-4 mb-6`}
-    >
-      <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-3">
-          <AlertTriangle className={`w-5 h-5 ${iconColor}`} />
-          <div>
+    <div className={`animate-slide-in relative overflow-hidden rounded-xl border ${borderColor} glass p-4 pl-5 mb-6`}>
+      <div className={`absolute left-0 top-0 bottom-0 w-1 ${accent}`} />
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className={`w-9 h-9 flex-none rounded-xl flex items-center justify-center ${iconBg}`}>
+            <AlertTriangle className={`w-5 h-5 ${textColor}`} />
+          </div>
+          <div className="min-w-0">
             <p className={`font-semibold text-sm ${textColor}`}>
               Warning {warningCount} of {maxWarnings}
             </p>
@@ -47,12 +48,20 @@ function WarningBanner({ warningCount, maxWarnings }: WarningBannerProps) {
             </p>
           </div>
         </div>
-        <button
-          onClick={() => setVisible(false)}
-          className="text-dark-400 hover:text-white transition-colors"
-        >
-          <X className="w-4 h-4" />
-        </button>
+        <div className="flex items-center gap-4">
+          <div className="hidden sm:flex gap-1 w-24">
+            {Array.from({ length: maxWarnings }, (_, i) => (
+              <div key={i} className={`h-1.5 flex-1 rounded-full ${i < warningCount ? accent : 'bg-dark-700'}`} />
+            ))}
+          </div>
+          <button
+            onClick={() => setVisible(false)}
+            className="text-dark-400 hover:text-white transition-colors"
+            aria-label="Dismiss"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
       </div>
     </div>
   );

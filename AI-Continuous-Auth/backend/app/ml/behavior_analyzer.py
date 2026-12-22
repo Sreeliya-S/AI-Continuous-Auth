@@ -5,6 +5,8 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.ml.feature_extractor import FeatureExtractor
 from app.ml.model_trainer import get_model
+from app.ml.modality_checker import compute_baselines, compute_tolerances, sample_values
+from app.ml.profile_learning import init_learning_state
 from app.models.behavior import BehaviorLog, BehaviorProfile
 from app.schemas.behavior import BehaviorCapture
 
@@ -29,7 +31,11 @@ class BehaviorAnalyzer:
         feature_stats = {
             "mean": {k: float(v) for k, v in stats["mean"].items()},
             "std": {k: float(v) for k, v in stats["std"].items()},
+            # Per-modality baselines used by the live mouse/click/scroll checks.
+            "baseline": compute_baselines(training_data),
+            "tolerance": compute_tolerances(training_data),
         }
+        feature_stats = init_learning_state(feature_stats, sample_values(training_data))
 
         existing = (
             self.db.query(BehaviorProfile)

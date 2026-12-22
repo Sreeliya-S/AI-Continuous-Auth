@@ -209,3 +209,139 @@ class TestModelTypeSelection:
     def test_invalid_model_type(self):
         with pytest.raises(ValueError):
             get_model("invalid_model")
+
+
+class TestModalityChecks:
+    def test_baselines_ignore_zero_samples(self):
+        from app.ml.modality_checker import compute_baselines
+
+        captures = [
+            create_test_capture(scroll_speed=0.0),
+            create_test_capture(scroll_speed=200.0),
+            create_test_capture(scroll_speed=400.0),
+        ]
+        assert compute_baselines(captures)["scroll_speed"] == pytest.approx(300.0)
+
+    def test_similar_behaviour_is_within_threshold(self):
+        from app.ml.modality_checker import check_modality
+
+        result = check_modality("mouse_speed", 400.0, 520.0)
+        assert result["within_threshold"] is True
+        assert result["risk_level"] in ("LOW", "MEDIUM")
+
+    def test_much_faster_and_much_slower_are_anomalies(self):
+        from app.ml.modality_checker import check_modality
+
+        faster = check_modality("mouse_speed", 400.0, 1400.0)
+        slower = check_modality("click_duration", 100.0, 30.0)
+        assert faster["within_threshold"] is False
+        assert slower["within_threshold"] is False
+        assert "faster" in faster["message"]
+        assert "shorter" in slower["message"]
+
+    def test_missing_data_is_skipped(self):
+        from app.ml.modality_checker import check_modalities
+
+        results = check_modalities(
+            {"mouse_speed": 400.0, "click_duration": None, "scroll_speed": 200.0},
+            {"mouse_speed": None, "click_duration": 90.0, "scroll_speed": 210.0},
+        )
+        assert [r["modality"] for r in results] == ["scroll_speed"]
+
+    def test_consistent_user_gets_tighter_tolerance_than_variable_user(self):
+        from app.ml.modality_checker import compute_tolerances
+
+        steady = [create_test_capture(mouse_speed=v) for v in (400, 410, 395, 405, 400)]
+        erratic = [create_test_capture(mouse_speed=v) for v in (200, 650, 300, 900, 400)]
+        assert compute_tolerances(steady)["mouse_speed"] < compute_tolerances(erratic)["mouse_speed"]
+
+    def test_tolerance_is_clamped_and_defaults_with_few_samples(self):
+        from app.ml.modality_checker import MODALITIES, compute_tolerances
+
+        wild = [create_test_capture(scroll_speed=v) for v in (10, 5000, 20, 8000)]
+        few = [create_test_capture(click_duration=0.0), create_test_capture(click_duration=90.0)]
+        assert compute_tolerances(wild)["scroll_speed"] == MODALITIES["scroll_speed"][4][1]
+        assert compute_tolerances(few)["click_duration"] == MODALITIES["click_duration"][1]
+
+    def test_a_few_outlier_windows_do_not_loosen_limits(self):
+        from app.ml.modality_checker import MODALITIES, compute_baselines, compute_tolerances
+
+        # Mostly steady hold times plus two odd windows (e.g. a single long keypress).
+        values = [95, 100, 92, 98, 104, 97, 101, 96, 99, 103, 400, 20]
+        captures = [create_test_capture(hold_time=v) for v in values]
+        assert compute_tolerances(captures)["hold_time"] < MODALITIES["hold_time"][4][1]
+        assert compute_baselines(captures)["hold_time"] == pytest.approx(98.5)
+
+    def test_too_few_samples_for_a_spread_stay_lenient(self):
+        from app.ml.modality_checker import MODALITIES, compute_tolerances
+
+        few = [create_test_capture(mouse_speed=v) for v in (300, 310, 305)]
+        assert compute_tolerances(few)["mouse_speed"] == MODALITIES["mouse_speed"][4][1]
+
+    def test_personal_tolerance_changes_the_verdict(self):
+        from app.ml.modality_checker import check_modality
+
+        assert check_modality("hold_time", 100.0, 160.0, tolerance=1.5)["within_threshold"] is False
+        assert check_modality("hold_time", 100.0, 160.0, tolerance=2.0)["within_threshold"] is True
+
+
+class TestProfileLearning:
+    def _stats(self):
+        from app.ml.profile_learning import init_learning_state
+
+        base = {"baseline": {"hold_time": 100.0, "mouse_speed": 400.0, "click_duration": 100.0, "scroll_speed": 200.0},
+                "tolerance": {"hold_time": 1.6, "mouse_speed": 2.0, "click_duration": 1.6, "scroll_speed": 2.5}}
+        samples = {"hold_time": [95, 100, 105], "mouse_speed": [380, 400, 420], "click_duration": [98, 100, 102], "scroll_speed": [190, 200, 210]}
+        return init_learning_state(base, samples)
+
+    def test_new_profile_starts_uncalibrated(self):
+        stats = self._stats()
+        assert stats["calibrated"] is False
+        assert stats["reference"] == stats["baseline"]
+
+    def test_calibration_merges_real_world_samples(self):
+        from app.ml.profile_learning import calibrate
+
+        stats = calibrate(self._stats(), {"mouse_speed": [600, 620, 640, 610]})
+        assert stats["calibrated"] is True
+        assert 400 < stats["baseline"]["mouse_speed"] < 620
+        assert stats["reference"]["mouse_speed"] == stats["baseline"]["mouse_speed"]
+        assert len(stats["samples"]["mouse_speed"]) == 7
+
+    def test_calibrated_typing_baseline_blends_and_needs_three_readings(self):
+        from app.ml.profile_learning import calibrated_typing_baseline
+
+        assert calibrated_typing_baseline(50.0, [70, 72]) == 50.0
+        assert calibrated_typing_baseline(50.0, [70, 72, 68]) == 60.0
+
+    def test_genuine_window_nudges_baseline_slowly(self):
+        from app.ml.profile_learning import adapt
+
+        stats, updated = adapt(self._stats(), {"hold_time": 110.0})
+        assert updated == ["hold_time"]
+        assert stats["baseline"]["hold_time"] == pytest.approx(100.5)
+        assert stats["adapt_count"] == 1
+
+    def test_suspicious_window_is_never_learned(self):
+        from app.ml.profile_learning import adapt
+
+        stats, updated = adapt(self._stats(), {"mouse_speed": 1500.0, "click_duration": 40.0})
+        assert updated == []
+        assert stats["baseline"]["mouse_speed"] == 400.0
+
+    def test_repeated_adaptation_cannot_drift_past_the_bound(self):
+        from app.ml.profile_learning import MAX_DRIFT, adapt
+
+        stats = self._stats()
+        for _ in range(500):
+            # Always just inside the confident zone, trying to drag the baseline upward.
+            stats, _ = adapt(stats, {"hold_time": stats["baseline"]["hold_time"] * 1.2})
+        assert stats["baseline"]["hold_time"] <= 100.0 * (1 + MAX_DRIFT) + 1e-6
+
+    def test_typing_adaptation_rules(self):
+        from app.ml.profile_learning import adapt_typing
+
+        assert adapt_typing(50.0, 50.0, 55.0) == pytest.approx(50.25)
+        assert adapt_typing(50.0, 50.0, 80.0) is None
+        # Already at the +25% bound: cannot move higher.
+        assert adapt_typing(62.5, 50.0, 70.0) == pytest.approx(62.5)

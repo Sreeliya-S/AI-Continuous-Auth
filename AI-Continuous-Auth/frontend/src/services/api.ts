@@ -1,7 +1,11 @@
 import axios from 'axios';
 
+// In development Vite proxies /api to FastAPI. In production (e.g. Vercel) set
+// VITE_API_URL to the backend's address, e.g. https://bioauth-api.onrender.com
+const API_ORIGIN = ((import.meta.env.VITE_API_URL as string | undefined) || '').replace(/\/+$/, '');
+
 const api = axios.create({
-  baseURL: '/api',
+  baseURL: `${API_ORIGIN}/api`,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -27,6 +31,7 @@ api.interceptors.response.use(
       localStorage.removeItem('token');
       localStorage.removeItem('user');
       localStorage.removeItem('sessionVerified');
+      localStorage.removeItem('sessionVerifiedAt');
       window.location.href = '/login';
     }
     return Promise.reject(error);
