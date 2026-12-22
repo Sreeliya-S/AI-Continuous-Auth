@@ -15,6 +15,8 @@ const CUSTOM_SCRIPT_ID = 'bioauth-bridge-custom';
 // appTabs: dashboard tabs, most recent last. Input goes only to the most recent
 // one so two open dashboards never double-count or double-warn.
 let state = { appTabs: [], trust: null, alertTab: null };
+// Last activity seen, for the popup's "receiving activity" readout (memory only).
+let activity = { host: null, at: 0, keys: 0, pointer: 0 };
 const ready = chrome.storage.session.get('state').then((r) => {
   if (r.state) state = { ...state, ...r.state };
 });
@@ -128,17 +130,20 @@ async function showAlert(payload) {
   // The dashboard shows its own toast when the user is looking at it.
   if (tab && browserFocused && state.appTabs.includes(tab.id) && !payload.force) return;
 
-  if (tab && browserFocused) {
+  // Always put the card on the tab the user is on, even if the OS reports the
+  // browser window as unfocused (it is then waiting when they look back).
+  let shown = false;
+  if (tab && !state.appTabs.includes(tab.id)) {
     try {
       await chrome.tabs.sendMessage(tab.id, { kind: 'show-alert', payload }, { frameId: 0 });
       state.alertTab = tab.id;
       await save();
-      return;
+      shown = true;
     } catch {
       // Pages like chrome:// or the Web Store can't host the card.
     }
   }
-  notify(payload);
+  if (!shown || !browserFocused) notify(payload);
 }
 
 async function deliverInput(input) {
@@ -155,9 +160,16 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   (async () => {
     await ready;
     switch (msg.kind) {
-      case 'input':
+      case 'input': {
+        let host = '';
+        try { host = new URL(sender.tab?.url || sender.url).hostname; } catch {}
+        if (host !== activity.host) activity = { host, at: 0, keys: 0, pointer: 0 };
+        activity.at = Date.now();
+        if (msg.input.type === 'keyboard') activity.keys++;
+        else activity.pointer++;
         await deliverInput(msg.input);
         break;
+      }
       case 'register-app': {
         const tabId = sender.tab?.id;
         if (tabId === undefined || !(await isAppUrl(sender.url))) break;
@@ -199,6 +211,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           appUrl,
           lastAppOrigin,
           trust: state.trust,
+          activity,
           tabUrl,
           tabIsApp: await isAppUrl(tabUrl),
           tabIsCustom: !!tabUrl && /^https?:/.test(tabUrl) && custom.includes(originPattern(tabUrl)),

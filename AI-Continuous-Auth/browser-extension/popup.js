@@ -20,6 +20,17 @@ async function render() {
     $('open').hidden = !s.lastAppOrigin;
   }
 
+  // Live check that typing and pointer activity is actually being captured.
+  const a = s.activity;
+  if (s.connected) {
+    if (a && a.at && Date.now() - a.at < 60000) {
+      const ago = Math.max(0, Math.round((Date.now() - a.at) / 1000));
+      $('activity').textContent = `Receiving activity from ${a.host || 'this page'} · ${a.keys} keys, ${a.pointer} pointer events · ${ago}s ago`;
+    } else {
+      $('activity').textContent = 'No activity received yet — click into a text box on any web page and type.';
+    }
+  }
+
   if (t && t.monitoring && s.connected) {
     $('stats').hidden = false;
     $('score').textContent = `${Math.round(t.score)}%`;

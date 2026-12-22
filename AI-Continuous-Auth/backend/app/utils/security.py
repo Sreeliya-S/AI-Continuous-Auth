@@ -9,15 +9,21 @@ from jose import JWTError, jwt
 from app.core.config import settings
 
 
+# bcrypt only uses the first 72 bytes. Older bcrypt releases cut longer passwords
+# silently; bcrypt 5 raises instead, which crashed registration. Cutting here keeps
+# the old behaviour, so existing password hashes still verify.
+BCRYPT_MAX_BYTES = 72
+
+
 def hash_password(password: str) -> str:
-    password_bytes = password.encode("utf-8")
+    password_bytes = password.encode("utf-8")[:BCRYPT_MAX_BYTES]
     salt = bcrypt.gensalt()
     hashed = bcrypt.hashpw(password_bytes, salt)
     return hashed.decode("utf-8")
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    plain_bytes = plain_password.encode("utf-8")
+    plain_bytes = plain_password.encode("utf-8")[:BCRYPT_MAX_BYTES]
     hashed_bytes = hashed_password.encode("utf-8")
     return bcrypt.checkpw(plain_bytes, hashed_bytes)
 
