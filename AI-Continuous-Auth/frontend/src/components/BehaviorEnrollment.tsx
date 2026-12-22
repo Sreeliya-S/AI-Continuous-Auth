@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { activeWpm } from '../utils/typingSpeed';
 import { useBehaviorTracker } from '../hooks/useBehaviorTracker';
 import { behaviorService } from '../services/behaviorService';
 import { authService } from '../services/authService';
@@ -235,6 +236,7 @@ function BehaviorEnrollment() {
   const capturedTypingSpeedRef = useRef(0);
   // WPM measured in each typing step; the baseline blends copy and free typing.
   const stepWpmRef = useRef<{ typing: number; free: number }>({ typing: 0, free: 0 });
+  const typingTimesRef = useRef<number[]>([]);
   const stepStartRef = useRef(Date.now());
   const typingStartRef = useRef<number>(0);
   const typingLastRef = useRef<number>(0);
@@ -262,6 +264,7 @@ function BehaviorEnrollment() {
     typingStartRef.current = 0;
     typingLastRef.current = 0;
     typingKeystrokes.current = 0;
+    typingTimesRef.current = [];
     setLiveWpm(0);
 
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -273,6 +276,7 @@ function BehaviorEnrollment() {
         }
         typingLastRef.current = now;
         typingKeystrokes.current++;
+        typingTimesRef.current.push(now);
       }
     };
 
@@ -282,13 +286,9 @@ function BehaviorEnrollment() {
     };
   }, [currentStep, isTypingStep]);
 
-  // Typing speed over the time the user was actually typing (first to last key),
-  // so a pause at the end of the step doesn't drag the baseline down.
-  const computeTypingWpm = useCallback(() => {
-    const elapsed = (typingLastRef.current - typingStartRef.current) / 1000;
-    if (typingKeystrokes.current < 10 || elapsed <= 0) return 0;
-    return Math.round((typingKeystrokes.current / 5 / elapsed) * 60);
-  }, []);
+  // Typing speed over active typing time only (pauses excluded), measured the
+  // same way as on the dashboard so the baseline and live checks agree.
+  const computeTypingWpm = useCallback(() => activeWpm(typingTimesRef.current), []);
 
   const handleComplete = useCallback(async () => {
     if (enrolling) return;

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { activeWpm } from '../utils/typingSpeed';
 import { useBehaviorTracker } from '../hooks/useBehaviorTracker';
 import { BehaviorCapture } from '../types';
 import { authService } from '../services/authService';
@@ -236,15 +237,10 @@ function DashboardPage() {
     return () => clearInterval(check);
   }, [monitoringActive, hasActivity]);
 
+  // Speed over active typing only: pauses (reading, thinking) are not slow typing.
   const calculateRecentWPM = useCallback(() => {
     const now = Date.now();
-    const windowMs = 10000;
-    const recentKeys = lastKeystrokeLogRef.current.filter((t) => now - t <= windowMs);
-    if (recentKeys.length < 5) return 0;
-    const elapsed = (recentKeys[recentKeys.length - 1] - recentKeys[0]) / 1000;
-    if (elapsed < 2) return 0;
-    const words = recentKeys.length / 5;
-    return Math.round((words / elapsed) * 60);
+    return activeWpm(lastKeystrokeLogRef.current.filter((t) => now - t <= SIGNAL_WINDOW_MS));
   }, []);
 
   const checkSpeed = useCallback(async () => {
@@ -314,7 +310,9 @@ function DashboardPage() {
         ? anomalies.reduce((a, b) => (RISK_ORDER.indexOf(b.risk) > RISK_ORDER.indexOf(a.risk) ? b : a)).risk
         : 'LOW';
       setLastCheckResult(
-        anomalies.length
+        calibratingRef.current
+          ? `Calibrating: learning your normal behaviour (${checks.map((c) => c.label.toLowerCase()).join(', ')}). No warnings until calibration ends.`
+          : anomalies.length
           ? `Unusual behaviour: ${anomalies.map((a) => a.summary).join(' · ')}`
           : `All signals normal (${checks.map((c) => c.label.toLowerCase()).join(', ')})`,
       );
@@ -664,7 +662,8 @@ function DashboardPage() {
         {SIGNAL_CARDS.map(({ key, label, icon: Icon }) => {
           const sig = signals[key];
           const stale = !sig || Date.now() - sig.at > 30_000;
-          const state = !sig ? 'idle' : sig.within ? 'ok' : 'anomaly';
+          // While calibrating, out-of-range readings are being learned, not judged.
+          const state = !sig ? 'idle' : sig.within ? 'ok' : calibrationLeft !== null ? 'learning' : 'anomaly';
           return (
             <div
               key={key}
@@ -683,10 +682,18 @@ function DashboardPage() {
                       ? 'bg-danger-500/15 text-danger-400'
                       : state === 'ok'
                       ? 'bg-success-500/15 text-success-400'
+                      : state === 'learning'
+                      ? 'bg-primary-500/15 text-primary-400'
                       : 'bg-dark-700 text-dark-400'
                   }`}
                 >
-                  {state === 'anomaly' ? 'Anomaly' : state === 'ok' ? (stale ? 'Normal · idle' : 'Normal') : 'No data yet'}
+                  {state === 'anomaly'
+                    ? 'Anomaly'
+                    : state === 'learning'
+                    ? 'Learning'
+                    : state === 'ok'
+                    ? stale ? 'Normal · idle' : 'Normal'
+                    : 'No data yet'}
                 </span>
               </div>
               {sig ? (
@@ -708,7 +715,11 @@ function DashboardPage() {
 
       {lastCheckResult && !sessionVerifiedRef.current && (
         <div className={`glass rounded-xl p-4 text-sm ${
-          lastCheckResult.startsWith('Unusual') ? 'border border-warning-500/30 text-warning-400' : 'text-success-400'
+          lastCheckResult.startsWith('Unusual')
+            ? 'border border-warning-500/30 text-warning-400'
+            : lastCheckResult.startsWith('Calibrating')
+            ? 'border border-primary-500/20 text-primary-400'
+            : 'text-success-400'
         }`}>
           {lastCheckResult}
         </div>

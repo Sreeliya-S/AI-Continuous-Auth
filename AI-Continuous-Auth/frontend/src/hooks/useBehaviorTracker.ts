@@ -30,6 +30,21 @@ const defaultScrollData: ScrollData = {
 
 const round = (v: number, places: number) => Math.round(v * 10 ** places) / 10 ** places;
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
+// Median: robust to the occasional spike, so one odd sample can't flag a window.
+const median = (xs: number[]) => {
+  if (!xs.length) return 0;
+  const s = [...xs].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
+
+// Pointer speed is sampled over at least MOUSE_SAMPLE_MS of movement. Measuring
+// between every pair of events divides by 1-2 ms whenever the page is busy and
+// events are handled in a burst, which produced speeds 10-20x too high.
+const MOUSE_SAMPLE_MS = 20;
+// A longer gap means the pointer stopped: start a new stroke instead of
+// recording a near-zero "speed" for the pause.
+const MOUSE_PAUSE_MS = 250;
 
 /** Flight / digraph / trigraph timing and keys-per-minute from key-press times (ms). */
 function keyTimingStats(times: number[]) {
@@ -72,7 +87,7 @@ function scrollStats(events: { speed: number; distance: number; timestamp: numbe
   for (let i = 1; i < events.length; i++) pauses.push((events[i].timestamp - events[i - 1].timestamp) / 1000);
   const timeSpan = (events[events.length - 1].timestamp - events[0].timestamp) / 1000;
   return {
-    speed: round(mean(events.map((e) => e.speed)), 2),
+    speed: round(median(events.map((e) => e.speed)), 2),
     distance: round(events.reduce((a, b) => a + b.distance, 0), 2),
     pause_duration: round(mean(pauses), 2),
     frequency: round(timeSpan > 0 ? events.length / timeSpan : 0, 2),
@@ -98,6 +113,7 @@ export function useBehaviorTracker() {
   const mouseDistances = useRef<number>(0);
   const lastMousePos = useRef<{ x: number; y: number } | null>(null);
   const lastMouseTime = useRef<number>(0);
+  const mouseStrokeDist = useRef<number>(0);
 
   const scrollEvents = useRef<{ speed: number; distance: number; timestamp: number }[]>([]);
   const lastScrollPos = useRef<number>(0);
@@ -179,12 +195,23 @@ export function useBehaviorTracker() {
     }
     mousePositions.current.push(pos);
 
+    const prev = mousePositions.current[mousePositions.current.length - 2];
+    if (prev && now - prev.time > MOUSE_PAUSE_MS) {
+      // The pointer was resting: begin a new stroke here.
+      mouseStrokeDist.current = 0;
+      lastMousePos.current = { x, y };
+      lastMouseTime.current = now;
+      return;
+    }
+    if (prev) mouseStrokeDist.current += Math.hypot(x - prev.x, y - prev.y);
+
     if (lastMousePos.current && lastMouseTime.current > 0) {
-      const dt = (now - lastMouseTime.current) / 1000;
-      if (dt > 0) {
-        const dx = x - lastMousePos.current.x;
-        const dy = y - lastMousePos.current.y;
-        const dist = Math.sqrt(dx * dx + dy * dy);
+      const elapsedMs = now - lastMouseTime.current;
+      if (elapsedMs < MOUSE_SAMPLE_MS) return; // keep accumulating the path
+      const dt = elapsedMs / 1000;
+      {
+        const dist = mouseStrokeDist.current;
+        mouseStrokeDist.current = 0;
         const speed = dist / dt;
 
         mouseSpeeds.current.push(speed);
@@ -215,7 +242,8 @@ export function useBehaviorTracker() {
 
   const onMouseMove = useCallback((e: MouseEvent) => {
     if (isGlobalCaptureActive()) return;
-    recordMouseMove(e.clientX, e.clientY, Date.now());
+    // The event's own timestamp, not the time it happened to be handled.
+    recordMouseMove(e.clientX, e.clientY, performance.timeOrigin + e.timeStamp);
   }, [recordMouseMove]);
 
   const recordMouseDown = useCallback(() => {
@@ -421,9 +449,9 @@ export function useBehaviorTracker() {
     const holds = recentHolds.current.filter((s) => s.t >= since).map((s) => s.v);
     return {
       hold_time: holds.length >= 8 ? Math.round(avg(holds) * 10) / 10 : null,
-      mouse_speed: mouse.length >= 15 ? Math.round(avg(mouse) * 10) / 10 : null,
+      mouse_speed: mouse.length >= 15 ? Math.round(median(mouse) * 10) / 10 : null,
       click_duration: clicks.length >= 3 ? Math.round(avg(clicks) * 10) / 10 : null,
-      scroll_speed: scrolls.length >= 5 ? Math.round(avg(scrolls) * 10) / 10 : null,
+      scroll_speed: scrolls.length >= 5 ? Math.round(median(scrolls) * 10) / 10 : null,
     };
   }, []);
 
@@ -466,7 +494,7 @@ export function useBehaviorTracker() {
         backspace_ratio: round(chars.length ? keys.filter((k) => k.backspace).length / chars.length : 0, 3),
       },
       mouse: {
-        speed: round(mean(moves.map((m) => m.v)), 2),
+        speed: round(median(moves.map((m) => m.v)), 2),
         acceleration: round(mean(accelerations), 2),
         click_duration: round(mean(clicks), 2),
         cursor_curvature: round(pathCurvature(positions), 3),
