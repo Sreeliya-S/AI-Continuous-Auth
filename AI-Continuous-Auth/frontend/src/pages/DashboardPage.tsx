@@ -139,6 +139,10 @@ function DashboardPage() {
       calibrationSamples.current = [];
       calibrationWpms.current = [];
       checkCountRef.current = 0;
+      // Readings taken while calibrating were judged against the old baseline;
+      // drop them so they don't reappear as anomalies once calibration ends.
+      setSignals({});
+      setLastCheckResult('');
       setCalibrationLeft(null);
     } catch {
       toast.error('Calibration failed — retrying shortly');

@@ -23,16 +23,20 @@
   const pressedAt = new Map();
   let lastMove = 0;
 
+  // When the event happened, not when this handler ran: busy pages deliver
+  // input in late bursts, which squeezes timings. Kept on the Date.now() clock.
+  const evTime = (e) => Date.now() - (performance.now() - e.timeStamp);
+
   const keyKind = (e) => (e.key === 'Backspace' ? 'backspace' : e.key && e.key.length === 1 ? 'char' : null);
 
   window.addEventListener('keydown', (e) => {
     if (!e.isTrusted || e.repeat) return;
     const id = e.code || e.key;
     if (pressedAt.has(id)) return;
-    pressedAt.set(id, Date.now());
+    pressedAt.set(id, evTime(e));
     if (e.metaKey || e.ctrlKey) return; // shortcuts are not typing rhythm
     const kind = keyKind(e);
-    if (kind) input({ type: 'keyboard', keyDown: true, kind, t: Date.now() });
+    if (kind) input({ type: 'keyboard', keyDown: true, kind, t: evTime(e) });
   }, opts);
 
   window.addEventListener('keyup', (e) => {
@@ -41,14 +45,15 @@
     const down = pressedAt.get(id);
     pressedAt.delete(id);
     if (down === undefined || e.metaKey || e.ctrlKey || !keyKind(e)) return;
-    input({ type: 'keyboard', keyUp: true, holdMs: Date.now() - down, t: Date.now() });
+    const t = evTime(e);
+    input({ type: 'keyboard', keyUp: true, holdMs: Math.max(0, t - down), t });
   }, opts);
 
   window.addEventListener('blur', () => pressedAt.clear());
 
   window.addEventListener('mousemove', (e) => {
     if (!e.isTrusted) return;
-    const t = Date.now();
+    const t = evTime(e);
     if (t - lastMove < 30) return; // ~33 samples/s is plenty for speed/curvature
     lastMove = t;
     // Screen coordinates, so movement stays continuous across tabs and frames.
@@ -56,17 +61,17 @@
   }, opts);
 
   window.addEventListener('mousedown', (e) => {
-    if (e.isTrusted && e.button === 0) input({ type: 'click', down: true, t: Date.now() });
+    if (e.isTrusted && e.button === 0) input({ type: 'click', down: true, t: evTime(e) });
   }, opts);
   window.addEventListener('mouseup', (e) => {
-    if (e.isTrusted && e.button === 0) input({ type: 'click', up: true, t: Date.now() });
+    if (e.isTrusted && e.button === 0) input({ type: 'click', up: true, t: evTime(e) });
   }, opts);
 
   window.addEventListener('wheel', (e) => {
     if (!e.isTrusted) return;
     const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 800 : 1;
     const delta = Math.abs(e.deltaY || e.deltaX) * unit;
-    if (delta > 0) input({ type: 'scroll', move: true, delta, t: Date.now() });
+    if (delta > 0) input({ type: 'scroll', move: true, delta, t: evTime(e) });
   }, opts);
 
   // ---- Warning cards (top frame only) -------------------------------------

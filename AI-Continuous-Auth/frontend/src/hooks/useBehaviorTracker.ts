@@ -114,6 +114,7 @@ export function useBehaviorTracker() {
   const lastMousePos = useRef<{ x: number; y: number } | null>(null);
   const lastMouseTime = useRef<number>(0);
   const mouseStrokeDist = useRef<number>(0);
+  const mouseNewStroke = useRef<boolean>(false);
 
   const scrollEvents = useRef<{ speed: number; distance: number; timestamp: number }[]>([]);
   const lastScrollPos = useRef<number>(0);
@@ -199,6 +200,7 @@ export function useBehaviorTracker() {
     if (prev && now - prev.time > MOUSE_PAUSE_MS) {
       // The pointer was resting: begin a new stroke here.
       mouseStrokeDist.current = 0;
+      mouseNewStroke.current = true;
       lastMousePos.current = { x, y };
       lastMouseTime.current = now;
       return;
@@ -225,7 +227,11 @@ export function useBehaviorTracker() {
           recentMouse.current = recentMouse.current.slice(-300);
         }
 
-        if (mouseSpeeds.current.length >= 2) {
+        // The first sample of a new stroke has no meaningful acceleration:
+        // the previous speed belongs to a movement that ended before the pause.
+        const newStroke = mouseNewStroke.current;
+        mouseNewStroke.current = false;
+        if (!newStroke && mouseSpeeds.current.length >= 2) {
           const prevSpeed = mouseSpeeds.current[mouseSpeeds.current.length - 2];
           const acceleration = (speed - prevSpeed) / dt;
           mouseAccelerations.current.push(acceleration);
@@ -242,8 +248,9 @@ export function useBehaviorTracker() {
 
   const onMouseMove = useCallback((e: MouseEvent) => {
     if (isGlobalCaptureActive()) return;
-    // The event's own timestamp, not the time it happened to be handled.
-    recordMouseMove(e.clientX, e.clientY, performance.timeOrigin + e.timeStamp);
+    // When the event happened, not when it was handled, on the Date.now() clock
+    // (performance.timeOrigin drifts from it after the computer sleeps).
+    recordMouseMove(e.clientX, e.clientY, Date.now() - (performance.now() - e.timeStamp));
   }, [recordMouseMove]);
 
   const recordMouseDown = useCallback(() => {
@@ -406,7 +413,7 @@ export function useBehaviorTracker() {
     const accelerations = mouseAccelerations.current;
     const clickDur = clickDurations.current;
 
-    const avgSpeed = speeds.length > 0 ? speeds.reduce((a, b) => a + b, 0) / speeds.length : 0;
+    const avgSpeed = median(speeds);
     const avgAcceleration = accelerations.length > 0 ? accelerations.reduce((a, b) => a + b, 0) / accelerations.length : 0;
     const avgClickDuration = clickDur.length > 0 ? clickDur.reduce((a, b) => a + b, 0) / clickDur.length : 0;
 
