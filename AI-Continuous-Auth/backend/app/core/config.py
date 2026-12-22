@@ -38,6 +38,9 @@ class Settings(BaseSettings):
 
 settings = Settings()
 
-# Hosts like Render and Heroku hand out "postgres://" URLs; SQLAlchemy 2 needs "postgresql://".
-if settings.DATABASE_URL.startswith("postgres://"):
-    settings.DATABASE_URL = "postgresql://" + settings.DATABASE_URL[len("postgres://"):]
+# Hosts like Render hand out "postgres://" or "postgresql://" URLs. Name the driver
+# explicitly: SQLAlchemy 2.1 defaults to psycopg 3, but requirements.txt installs psycopg2.
+for prefix in ("postgres://", "postgresql://"):
+    if settings.DATABASE_URL.startswith(prefix):
+        settings.DATABASE_URL = "postgresql+psycopg2://" + settings.DATABASE_URL[len(prefix):]
+        break
