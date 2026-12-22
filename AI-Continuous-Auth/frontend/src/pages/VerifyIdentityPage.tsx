@@ -17,6 +17,8 @@ function VerifyIdentityPage() {
 
   useEffect(() => {
     loadQuestions();
+    window.electronAPI?.setVerificationVisible(true);
+    return () => window.electronAPI?.setVerificationVisible(false);
   }, []);
 
   const loadQuestions = async () => {

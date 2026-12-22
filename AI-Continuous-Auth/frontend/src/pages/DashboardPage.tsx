@@ -58,6 +58,23 @@ function DashboardPage() {
   }, []);
 
   useEffect(() => {
+    if (!window.electronAPI) return;
+    return window.electronAPI.onGlobalInput((input) => {
+      if (input.type !== 'keyboard' || !input.keyDown) return;
+      setMonitoringActive(true);
+      const now = Date.now();
+      lastKeystrokeLogRef.current.push(now);
+      if (lastKeystrokeLogRef.current.length > 100) {
+        lastKeystrokeLogRef.current = lastKeystrokeLogRef.current.slice(-100);
+      }
+      if (typingStartRef.current === 0) {
+        typingStartRef.current = now;
+      }
+      keystrokeCount.current++;
+    });
+  }, []);
+
+  useEffect(() => {
     const check = setInterval(() => {
       if (!monitoringActive && hasActivity()) {
         setMonitoringActive(true);
@@ -114,7 +131,10 @@ function DashboardPage() {
           const newCount = prev + 1;
           if (newCount >= 3) {
             toast.error('Identity verification required!');
-            setTimeout(() => navigate('/verify-identity'), 1000);
+            setTimeout(() => {
+              window.electronAPI?.showVerificationWindow();
+              navigate('/verify-identity');
+            }, 1000);
           } else {
             toast(`Unusual typing speed! Warning ${newCount}/3 — ${result.message}`, { icon: '⚠️' });
           }

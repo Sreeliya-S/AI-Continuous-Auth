@@ -1,3 +1,4 @@
+
 # AI-Based Continuous Authentication using Behavioral Biometrics
 
 A production-ready web application that continuously verifies user identity throughout a session using AI-powered behavioral biometrics. Instead of trusting a user after a single login, the system monitors typing, mouse, and scrolling behavior in real-time.
@@ -122,7 +123,7 @@ pip install -r requirements.txt
 copy .env.example .env
 
 # Run the server
-uvicorn app.main:app --reload --port 8000
+
 ```
 
 #### Frontend

@@ -1,5 +1,5 @@
-import React from 'react';
-import { Routes, Route } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { Routes, Route, useNavigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -12,6 +12,17 @@ import AdminPage from './pages/AdminPage';
 import VerifyIdentityPage from './pages/VerifyIdentityPage';
 
 function App() {
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!window.electronAPI?.onAppMinimized) return;
+    return window.electronAPI.onAppMinimized(() => {
+      if (localStorage.getItem('token')) {
+        navigate('/dashboard');
+      }
+    });
+  }, [navigate]);
+
   return (
     <div className="min-h-screen bg-dark-900">
       <Toaster
